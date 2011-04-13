@@ -26,7 +26,8 @@ Indent 2 lines:
 
     val result = 1 + 2 + 3 + 4 + 5 + 6 +
       7 + 8 + 9 + 10 + 11 + 12 + 13 + 14 +
-      15 + 16 + 17 + 18 + 19 + 2;
+      15 + 16 + 17 + 18 + 19 + 2
+    ;
 
 === Variables ===
 
@@ -35,6 +36,8 @@ Lower case, use underscores for multiword names.
 === Type Parameters ===
 
 Single upper letter.
+
+  fun f[U,V] (x:U, y:V) => x,y;
 
 === Type Deduction ===
 
@@ -50,8 +53,5 @@ Not this:
 
 Function and procedure types should be declared with a space between the parameter type, the arrow, and the return type.
 
-    fun foo (f: int -> string): int = ...;
-    proc bar (f: (bool * double) -> string) = ...;
-
-=== Procedures ===
-=== Typeclasses ===
+    fun foo (f: int -> string): int = { .. }
+    proc bar (f: (bool * double) -> string) { ...}
