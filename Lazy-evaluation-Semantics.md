@@ -54,7 +54,8 @@ arguments can still be inlined INTO it. So here:
 
 is what you need if you expect this to work:
 
-    var a =1; p1 := P a; 
+    var a =1;
+    p1 := P a; 
     ++a;
     p2 := P a;
     ++a;
@@ -66,7 +67,7 @@ If you don't put var x, P could end up saying:
 
     noinline proc P () () { println a; };
 
-which refers to the variable a which is 2 on both calls.
+which refers to the variable a which is 3 on both calls.
 
 This is tricky! It's not intuitive that noinline has semantics!
 It's not intuitive that var is not merely a hint!
