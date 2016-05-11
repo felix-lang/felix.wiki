@@ -1,6 +1,7 @@
 To build Felix from source you need to run one of these commands:
 
-    bash on OSX using clang:
+bash on OSX using clang:
+
     . buildscript/osxsetup.sh
     make
 
@@ -12,8 +13,10 @@ with clang first]
 
 
 bash on Linux using gcc>5:
-. buildscript/linuxsetup.sh
-make
+
+    . buildscript/linuxsetup.sh 
+    make
+
 [It is also possible to build with clang, but you should
 bootstrap with gcc first]
 
@@ -22,8 +25,8 @@ Console on Windows with
 - 64 but Windows ocaml installed
 - Python3 on path
 
-buildscript\winsetup.bat
-nmake
+    buildscript\winsetup.bat
+    nmake
 
 On Appveyor we do this to effect the setup:
 
@@ -41,4 +44,4 @@ cross compiler tools instead. Be warned standard vsvarsall.bat has
 a bug and doesn't setup the correct environment for 32->64 cross
 compiler.
 
-
+Cygwin: Just pretend you're running Linux.
