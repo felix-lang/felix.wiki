@@ -44,4 +44,4 @@ cross compiler tools instead. Be warned standard vsvarsall.bat has
 a bug and doesn't setup the correct environment for 32->64 cross
 compiler.
 
-Cygwin: Just pretend you're running Linux.
+Cygwin64: Just pretend you're running Linux.
