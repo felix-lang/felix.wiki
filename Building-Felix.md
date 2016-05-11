@@ -1,8 +1,8 @@
 To build Felix from source you need to run one of these commands:
 
-bash on OSX using clang:
-. buildscript/osxsetup.sh
-make
+    bash on OSX using clang:
+    . buildscript/osxsetup.sh
+    make
 
 Notes: OSX10 comes with a old clang. I upgraded from the provider
 website directly. C++11 support is required. Please use libc++,
