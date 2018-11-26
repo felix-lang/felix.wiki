@@ -60,6 +60,9 @@ When some code changes variables which may cause the condition to become
 satisfied, that code should call either the `signal()` or `broadcast()`
 method.
 
+Note that flx_condv_t meets the conditions of C++ Basic Lockable and so
+you can use a `lock_guard` with it.
+
 The `signal()` method releases one pthread waiting on the condition
 to be released from the `wait()` or `timed_wait()`. The `broadcast()`
 method release all of the waiting pthreads.
