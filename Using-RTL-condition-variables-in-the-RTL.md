@@ -30,12 +30,13 @@ have to call the `lock()` method. Next, you can check the condition.
 Now you have two choices. If the condition is satisfied, you must release the lock
 and proceed with the work that was waiting on the condition. 
 
-If the condition is not satisfied, you must call the wait() method instead.
+If the condition is not satisfied, you must call the `wait()` method instead.
 The lock must be set when you call the `wait()` or `timed_wait()` method.
 
 The `wait()` method delays until either a timeout of 1 second expires or a signal
 has been sent to the condition variable. The `timed_wait()` method is similar
-except you can set the delay. The delay ensures will eventually be checked again,
+except you can set the delay (using a double float value in seconds). 
+The delay ensures will eventually be checked again,
 even if a signal is not received.
 
 On entry to the `wait()` or `timed_wait()` methods, the lock is released.
@@ -52,6 +53,7 @@ flx_condv cv;
 cv.lock();
 while (!condition_satisfied()) cv.wait();
 // condition is now satisfied
+cv.unlock();
 ```
 
 When some code changes variables which may cause the condition to become
@@ -77,7 +79,7 @@ if other threads should go back to sleep.
 * It is not always correct to call `signal()`.
 Sometimes it is necessary to wake up more than one thread.
 
-Now we must explain the reason a thread_control_base_t must be
+Now we must explain the reason a thread_control_base_t pointer must be
 passed. Notice that the condition variable class is derived
 from `world_stop_notifier`. When the condition variable is 
 constructed, it registers itself with the thread_control object.
@@ -86,7 +88,7 @@ destroyed.
 
 Felix has a world-stop garbage collector. In order for the
 collector to work, the state of the memory to be scanned
-must be stable. To ensure this, all thread must stop working
+must be stable. To ensure this, all threads must stop working
 whilst the garbage collector is running. 
 
 Threads can yield control to the garbage collector by calling
@@ -104,7 +106,7 @@ Now, the reason for the registration is that when a collection is requested,
 the requesting thread broadcasts a signal to any threads waiting on a 
 registered condition variable. This makes the thread wake up and perform
 a yield, instead of waiting for a timeout to expire. Without the signal or
-the timeout, the thread might remain locked up in the condition variables,
+the timeout, the thread might remain locked up in the condition variable,
 because other threads that might signal it have already yielded to the
 collector. In this case we would have a deadlock, because the collector
 can't run, but there are no threads running to wake up the last one.
@@ -112,7 +114,7 @@ can't run, but there are no threads running to wake up the last one.
 For this reason, Felix cannot usually use system condition variables.
 Note that in addition to suspending on a world-stop request by the collector,
 thread must also post their current stack pointer to the thread control
-object. This is because te collector must conservatively scan the
+object. This is because the collector must conservatively scan the
 machine stacks of all threads for managed pointers, which are treated
 as GC roots.
 
