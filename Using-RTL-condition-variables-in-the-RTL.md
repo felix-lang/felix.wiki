@@ -79,6 +79,9 @@ if other threads should go back to sleep.
 * It is not always correct to call `signal()`.
 Sometimes it is necessary to wake up more than one thread.
 
+* The operating system can spuriously wake up a thread.
+Therefore the condition must always be checked.
+
 Now we must explain the reason a thread_control_base_t pointer must be
 passed. Notice that the condition variable class is derived
 from `world_stop_notifier`. When the condition variable is 
