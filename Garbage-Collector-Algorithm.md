@@ -2,9 +2,11 @@ The Felix GC uses a naive mark sweep algorithm. Copying collectors may be
 more efficient but require objects to be movable and so are not suitable
 for use in a system designed to interface with C/C++.
 
+# Overview of collection algorithm
+
 The collector operates in 4 phases.
 
-## Root Finding
+## Root Finding phase
 
 Initially, all objects are assumed unreachable. The collector searches
 the machine stacks of all threads to find potential pointers into
@@ -14,7 +16,103 @@ register roots to find the initial root set.
 ## Mark phase
 
 Starting with the root set, the collector marks objects it knows about
-reachable. The scan proceeds with a somewhat unique algorithm.
+reachable. It then finds the pointers in each of these objects, marks
+what the point at as reachable if the pointers are into managed objects,
+and then recursively scans those objects.
+
+## Destruction phase
+
+The destruction phase runs through the complete set of managed objects,
+checking to see if each one is reachable. If not, the objects
+finaliser is executed, and the object is removed from the managed
+set and placed into a set of objects to be deleted.
+
+## Reaping phase
+
+During this phase, all the objects scheduled for deletion in the
+destruction phase are deallocated.
+
+# Finalisers
+
+A finaliser is a C function which is required to
+release any unmanaged resources associated with an object,
+it has the following interface:
+
+```
+typedef void finaliser_t (collector_t*, void*); 
+```
+
+The finaliser of an object defaults to its C++ destructor.
+When binding a primitive in Felix, a finaliser can be provided
+if the destructor is not what is desired. Compiler generated
+objects always use the C++ destructor.
+
+Finalisers for C objects allow emulation of C++ destruction.
+
+There is another use for finalisers, however. It is possible
+for a finaliser to force the finalisation of another object
+before itself, thereby imposing a partial order on otherwise
+random finalisation. For example if a file object contains a
+pointer to a lock object, and the lock must be released before
+the file is closed, the file's finaliser can destroy the lock
+before closing the file. To ensure the lock is not destroyed twice,
+it can be marked as released.
+
+# Scanners
+
+A scanner is a C function that is responsible for finding
+all the pointers in an object. It is a C function with the following interface:
+
+```
+typedef void *scanner_t(collector_t*, gc_shape_t *, void *, size_t, int);
+```
+
+The arguments, in order are: a pointer to the collector, a pointer
+to the registered shape of the object, a pointer to some arbitrary
+scanner specific data, the size of the object as allocated,
+and an integer which restricts the depth of any recursions that
+the scanner can make, to protect the machine stack from overflow.
+
+When the programmer defines a primitive type by binding it to 
+a C/C++ they may provide a scanner for that type. If no scanner
+is provided, the object should not contain managed pointers.
+More precisely, these pointers are weak, and do not contribute
+to the determination as to whether what they point at is reachable.
+
+# Standard Scanner `scan_by_offsets`
+
+When the Felix compiler generates an object of a product
+type, it constructs a shape object containing pointer
+to the standard scanner `scan_by_offsets`. This scanner
+uses an array of offsets into the object which the
+compiler puts into the shape table to find the
+pointers in the object. For nested products, the offset
+array is linearised by the compiler.
+
+NOTE: there is a design fault here. A product component cannot
+use a custom scanner. A pointer to an object with custom
+scanner is fine!
+
+
+
+
+
+# Unchecked pointer Buffer
+
+Felix uses a buffer to hold discovered pointers which have not
+yet been checked to see if they point at a managed object.
+
+The buffer used is a `Judy1Array`, which model a set of machine words.
+It is the fastest known data structure. Because it models a set,
+attempts to add an already contained value do not change the set.
+
+The function `register_pointer()` is used to add a value to the
+buffer. This function is available to the public. The reason for this
+is to allow the programmer to write a custom scanner for an object
+such as an STL vector of Felix pointers.
+
+
+
 
 From any pointer, we find the base pointer. Recall a pointer could
 be interior to the object. Then we find the shape of the object,
@@ -30,16 +128,7 @@ then recursively examines the object pointed at.
 In this process, the same pointer can be added to the buffer many
 times.
 
-### Pointer buffer
 
-The buffer used is a `Judy1Array`, which model a set of machine words.
-It is the fastest known data structure. Because it models a set,
-attempts to add an already contained value do not change the set.
-
-The function `register_pointer()` is used to add a value to the
-buffer. This function is available to the public. The reason for this
-is to allow the programmer to write a custom scanner for an object
-such as an STL vector of Felix pointers.
 
 The recursion is limited by a fixed bound of 50, to ensure scanning 
 of long lists does not blow the machine stack. The buffer containing
@@ -93,21 +182,6 @@ After the mark algorithm is complete, the unmarked objects from the total
 set of objects are known to be unreachable. The destruction phase runs
 their registered finalisers. It does not delete the objects yet.
 
-The finaliser of an object defaults to its C++ destructor.
-When binding a primitive in Felix, a finaliser can be provided
-if the destructor is not what is desired. Compiler generated
-objects always use the C++ destructor.
-
-Finalisers for C objects allow emulation of C++ destruction.
-
-There is another use for finalisers, however. It is possible
-for a finaliser to force the finalisation of another object
-before itself, thereby imposing a partial order on otherwise
-random finalisation. For example if a file object contains a
-pointer to a lock object, and the lock must be released before
-the file is closed, the file's finaliser can destroy the lock
-before closing the file. To ensure the lock is not destroyed twice,
-it can be marked as released.
 
 This is why the destruction phase does NOT delete any objects.
 
