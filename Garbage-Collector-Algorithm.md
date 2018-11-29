@@ -121,20 +121,9 @@ void flx_collector_t::register_pointer(void *q, int reclimit)
 {
   if (inrange(q)) {
     if(reclimit==0) 
-    {
-      if(gcthreads>1) 
-      {
-        ::std::unique_lock< ::std::mutex> dummy(j_tmp_lock);
-        Judy1Set(&j_tmp,(Word_t)q,&je);
-        j_tmp_cv.notify_one();
-      } 
-      else {
-        Judy1Set(&j_tmp,(Word_t)q,&je);
-      }
-      if(tracefile)
-        fprintf(tracefile,"IT: %p\n",q);
-    }
-    else scan_object(q, reclimit-1);
+      Judy1Set(&j_tmp,(Word_t)q,&je);
+    else 
+      scan_object(q, reclimit-1);
   }
 }
 
@@ -152,15 +141,14 @@ method with the recursion limit decremented. This will eventually
 call register_pointer again. This is the recursive descent examining
 a subtree of the data structure for pointers.
 
-If we have hit the recursion bound, there are two options.
-In the single threaded case, we add the pointer to the `j_tmp`
+If we have hit the recursion bound,  we add the pointer to the `j_tmp`
 buffer. This buffer is a Judy1Array, which is an ultra-high performance
 implementation of a set of machine words. The implementation uses a cache
 tuned digital trie. Because it models a set, adding a value already in
 the set does not cause any change. This is an additional optimisation.
 
 In the case of a multi-threaded scanning operation, a condition variable
-is used to serialise access to the buffer.
+is used to serialise access to the buffer (not shown).
 
 # Standard Scanner `scan_by_offsets`
 
@@ -176,64 +164,54 @@ NOTE: there is a design fault here. A product component cannot
 use a custom scanner. A pointer to an object with custom
 scanner is fine!
 
+# Mark Algorithm
 
+Below is the single threaded mark algorithm. The multi-thread algorithm
+is effectively identical.
 
+```
+void flx_collector_t::mark_single(pthread::memory_ranges_t *px, int reclimit)
+{
+  if(px)
+  {
+    // for all pthreads
+    std::vector<pthread::memory_range_t>::iterator end = (*px).end();
+    for(
+      std::vector<pthread::memory_range_t>::iterator i = (*px).begin();
+      i != end;
+      ++i
+    )
+    {
+      // get the stack extent for one pthread
+      pthread::memory_range_t range = *i;
+      void *end = range.e;
+      for ( void *i = range.b; i != end; i = (void*)((void**)i+1))
+         scan_object(*(void**)i, reclimit);
+    }
+  }
 
+  // Now scan all the registered roots
+  rootmap_t::iterator const end = roots.end();
+  for(
+    rootmap_t::iterator i = roots.begin();
+    i != end;
+    ++i
+  )
+  {
+    scan_object((*i).first, reclimit);
+  }
 
-# Unchecked pointer Buffer
-
-Felix uses a buffer to hold discovered pointers which have not
-yet been checked to see if they point at a managed object.
-
-The buffer used is a `Judy1Array`, which model a set of machine words.
-It is the fastest known data structure. Because it models a set,
-attempts to add an already contained value do not change the set.
-
-The function `register_pointer()` is used to add a value to the
-buffer. This function is available to the public. The reason for this
-is to allow the programmer to write a custom scanner for an object
-such as an STL vector of Felix pointers.
-
-
-
-
-From any pointer, we find the base pointer. Recall a pointer could
-be interior to the object. Then we find the shape of the object,
-which contains an array of the offsets into the object of any
-pointer it contains. Each of these potential pointers is fetched
-and provided it is not NULL added to a buffer of potentially reachable
-objects.
-
-The collector then checks if these pointers are
-interior to managed pointers, finds the base if they are, and
-then recursively examines the object pointed at.
-
-In this process, the same pointer can be added to the buffer many
-times.
-
-
-
-The recursion is limited by a fixed bound of 50, to ensure scanning 
-of long lists does not blow the machine stack. The buffer containing
-the pointers to be analysed is also bounded.
-
-After the buffer has been filled, or the recursion bottoms out,
-the buffer is sequentially examined. Any value which is an interior
-pointer causes the base object to be marked as reachable and retained
-in the buffer. If the object is already marked reachable that entry
-is deleted. Foreign pointers are deleted. Interior pointers are
-converted to their bases.
-
-At the end of this process, the buffer contains base pointers to
-managed objects which have not been examined. The algorithm then
-proceeds to examine them, removing them from the buffer as it does so.
-The examination is the same recursive analysis, regarding the buffer
-as a collection of roots.
-
-When the buffer is finally empty, more roots from the root set are
-put into the buffer. The mark phase of the collector terminates
-when all the roots have been consumed and the buffer of unexamined
-pointers is empty.
+  Word_t toscan = 0;
+  int res = Judy1First(j_tmp,&toscan,&je); // get one object scheduled for scanning
+  while(res) {
+    Judy1Unset(&j_tmp,toscan,&je);         // remove it immediately
+    scan_object((void*)toscan, reclimit);  // scan it, it will either be marked or discarded
+    toscan = 0;
+    res = Judy1First(j_tmp,&toscan,&je); 
+  }                                     
+  assert(j_tmp == 0);                  
+}
+```
 
 ## Parallel marking algorithm
 
@@ -258,32 +236,6 @@ and it is in fact this very competition which makes the algorithm so efficient.
 Once one thread gets ahead of another, the second thread must follow a different
 path. It is possible due to the presence of cycles that the paths will converge
 again. As before the contention is automatically resolved.
-
-# Destruction Phase
-
-After the mark algorithm is complete, the unmarked objects from the total
-set of objects are known to be unreachable. The destruction phase runs
-their registered finalisers. It does not delete the objects yet.
-
-
-This is why the destruction phase does NOT delete any objects.
-
-The destruction phase is single threaded.
-
-## Reaping Phase
-
-After the destruction phase, the unreachable objects are deallocated.
-The reaping phase is single threaded.
-
-
-
-
-
-
-
-
-
-
 
 
 
