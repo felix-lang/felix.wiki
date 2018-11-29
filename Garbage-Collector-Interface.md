@@ -11,7 +11,10 @@ struct GC_EXTERN collector_t
   // find the associated thread control object
   virtual ::flx::pthread::thread_control_base_t *get_thread_control()const =0;
 
-  // allocation hook
+  // pointer registration by scanner
+  virtual void register_pointer(void *q, int reclimit)=0;
+
+ // allocation hook
   void *allocate(gc_shape_t *shape, size_t x);
 
   // The mark and sweep collector algorithm.
@@ -122,6 +125,12 @@ Felix itself actually mandates the use of `malloc()/free()`.
 This allows Felix to acquire objects allocated by C system functions.
 However objects allocated by C++ standard new cannot be acquired.
 
+## Registering pointers
+
+During garbage collection, scanners examine objects for pointers.
+When one is found, the `register_pointer()` method is called,
+passing the pointer and a recursion limit which the scanner
+was called with, possibly decremented. 
 
 
 
