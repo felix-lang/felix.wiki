@@ -79,6 +79,89 @@ is provided, the object should not contain managed pointers.
 More precisely, these pointers are weak, and do not contribute
 to the determination as to whether what they point at is reachable.
 
+## scan_object method
+
+The scan object method is a generic method used to invoke the scanner
+of an object. It checks if its argument is a pointer interior to a
+managed object. If not, it does nothing.
+
+If it is, the pointer is adjusted to the base of the managed object,
+the shape of the object is found, and the scanner registered in
+the shape is called.
+
+```
+void flx_collector_t::scan_object(void *p, int reclimit)
+{
+again:
+   memdata_t memdata = check_interior(p);
+   if(memdata.head == NULL) return;
+   size_t dyncount = get_used((void*)memdata.head);
+   if(memdata.pshape->scanner) {
+     void *r = memdata.pshape->scanner(this, memdata.pshape,memdata.head,dyncount,reclimit);
+     if (r) { p = r; goto again; }
+   }
+}
+```
+
+The scanner is required to return NULL unless the pointer is managed,
+and it is the sole pointer in the object. In this case the scan_object
+method does a self-tail recursion optimisation by jumping back to the
+start of its body.
+
+# register_pointer method
+
+The garbage collector provides a method `register_pointer()`.
+When a scanner finds a pointer, it calls it, passing the pointer
+and recursion limit, possibly decremented by one.
+
+The method is shown here, it is the core of the algorithm:
+
+```
+void flx_collector_t::register_pointer(void *q, int reclimit)
+{
+  if (inrange(q)) {
+    if(reclimit==0) 
+    {
+      if(gcthreads>1) 
+      {
+        ::std::unique_lock< ::std::mutex> dummy(j_tmp_lock);
+        Judy1Set(&j_tmp,(Word_t)q,&je);
+        j_tmp_cv.notify_one();
+      } 
+      else {
+        Judy1Set(&j_tmp,(Word_t)q,&je);
+      }
+      if(tracefile)
+        fprintf(tracefile,"IT: %p\n",q);
+    }
+    else scan_object(q, reclimit-1);
+  }
+}
+
+```
+
+In detail: the method first checks if the machine word is between 
+the bounds of memory allocated so far. The allocation method keeps track
+of the lowest allocated address, and the highest allocated address plus the
+size of that object. Any address value outside this range cannot be a pointer
+to a managed object. This is an optimisation.
+
+The next step is fundamental. We check the recursion limit.
+If we have not hit the limit on recursions, we call the scan_object
+method with the recursion limit decremented. This will eventually
+call register_pointer again. This is the recursive descent examining
+a subtree of the data structure for pointers.
+
+If we have hit the recursion bound, there are two options.
+In the single threaded case, we add the pointer to the `j_tmp`
+buffer. This buffer is a Judy1Array, which is an ultra-high performance
+implementation of a set of machine words. The implementation uses a cache
+tuned digital trie. Because it models a set, adding a value already in
+the set does not cause any change. This is an additional optimisation.
+
+In the case of a multi-threaded scanning operation, a condition variable
+is used to serialise access to the buffer.
+
 # Standard Scanner `scan_by_offsets`
 
 When the Felix compiler generates an object of a product
