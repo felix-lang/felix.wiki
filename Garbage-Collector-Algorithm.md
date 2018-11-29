@@ -20,7 +20,7 @@ reachable. It then finds the pointers in each of these objects, marks
 what the point at as reachable if the pointers are into managed objects,
 and then recursively scans those objects.
 
-## Destruction phase
+## Finalisation phase
 
 The destruction phase runs through the complete set of managed objects,
 checking to see if each one is reachable. If not, the objects
