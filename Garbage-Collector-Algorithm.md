@@ -69,7 +69,7 @@ typedef void *scanner_t(collector_t*, gc_shape_t *, void *, size_t, int);
 
 The arguments, in order are: a pointer to the collector, a pointer
 to the registered shape of the object, a pointer to some arbitrary
-scanner specific data, the size of the object as allocated,
+scanner specific data, the number of elements if the object is a varray,
 and an integer which restricts the depth of any recursions that
 the scanner can make, to protect the machine stack from overflow.
 
