@@ -30,6 +30,17 @@ then recursively examines the object pointed at.
 In this process, the same pointer can be added to the buffer many
 times.
 
+### Pointer buffer
+
+The buffer used is a `Judy1Array`, which model a set of machine words.
+It is the fastest known data structure. Because it models a set,
+attempts to add an already contained value do not change the set.
+
+The function `register_pointer()` is used to add a value to the
+buffer. This function is available to the public. The reason for this
+is to allow the programmer to write a custom scanner for an object
+such as an STL vector of Felix pointers.
+
 The recursion is limited by a fixed bound of 50, to ensure scanning 
 of long lists does not blow the machine stack. The buffer containing
 the pointers to be analysed is also bounded.
@@ -51,6 +62,8 @@ When the buffer is finally empty, more roots from the root set are
 put into the buffer. The mark phase of the collector terminates
 when all the roots have been consumed and the buffer of unexamined
 pointers is empty.
+
+## Parallel marking algorithm
 
 If the `FLX_GCTHREADS` environment variable was set to an integer greater
 than 1 when the system started up, then the specified number of threads
