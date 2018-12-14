@@ -5,6 +5,20 @@ May print help if statically linked.
 
 *Location:* in the standard driver.
 
+*Returns:* Returns 0 if arguments successfully passed.
+Returns 1 on error. 
+
+*Errors:* For dynamic linkage, there must be at least two arguments,
+the executable program name of the driver, usually either `flx_run` 
+or `flx_arun`, followed by the 
+name of the library module to run.  If the library name is missing,
+usage help printed to standard output before exiting.
+
+For static linkage, at least
+the executable name should be present.
+
+If the `--debug` switch is used, at least one more argument is required.
+
 Static and dynamic linked programs have arguments 
 in different slots of argv because the mainline for
 dynamic linkage is actually `flx_run` executable whereas
@@ -15,7 +29,9 @@ which has to be skipped for compatibility of static
 and dynamic linkage.
 
 This function is the default argument processor passed to 
-the `flx_config` object constructor.
+the `flx_config` object constructor. For custom embeddings,
+the user can create a function with the same type and
+pass that to the constructor instead.
 
 
 ```
