@@ -9,6 +9,8 @@ based on environment variables, or defaults if they're not present.
 The first variable obtained is a general debug control variable.
 The values are printed to standard error if that variable is set.
 
+This method is called by `flx_world::setup` method to initialise the
+configuration object.
 
 ```
 int
