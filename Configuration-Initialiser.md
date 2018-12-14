@@ -10,7 +10,8 @@ The first variable obtained is a general debug control variable.
 The values are printed to standard error if that variable is set.
 
 This method is called by `flx_world::setup` method to initialise the
-configuration object.
+configuration object. It is a universal method which cannot be replaced.
+
 
 ```
 int
@@ -107,4 +108,4 @@ flx_config::init(int argc, char **argv) {
   return 0;
 }
 
-``
+```
