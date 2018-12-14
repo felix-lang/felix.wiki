@@ -1,9 +1,9 @@
 # CALLBACK #2: get_flx_args_config
 
-Purpose: puts program arguments into configuration object.
+*Purpose:* puts program arguments into configuration object.
 May print help if statically linked.
 
-Location: in the standard driver.
+*Location:* in the standard driver.
 
 Static and dynamic linked programs have arguments 
 in different slots of argv because the mainline for
@@ -14,7 +14,7 @@ So dynamic linked programs have an extra argument
 which has to be skipped for compatibility of static
 and dynamic linkage.
 
-This function is the default argument grabber passed to 
+This function is the default argument processor passed to 
 the `flx_config` object constructor.
 
 
