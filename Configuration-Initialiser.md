@@ -1,4 +1,4 @@
-# The base configuration initialiser
+# The base configuration initialiser flx::run::flx_config::init
 
 This method of the configuration class provides the basic environmental
 initialisation. It first tries to grab the program arguments using
