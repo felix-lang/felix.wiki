@@ -57,7 +57,7 @@ Here are step-by-step instructions for installing Felix with Visual Studio 2019 
 
 * Install Visual Studio 2019. Ideally, Community, but Build Tools should also work.
 * While installing Visual Studio 2019, make sure to install Python. If not, install Python separately.
-* Grab OCaml 4.06 from [here](https://github.com/felix-lang/win64ocaml) and place it anywhere. Then make a symbolic link from `C:\ocamlms64` to wherever you put the OCaml folder - `mklink /d "C:\ocamlms64" <path to your OCaml install here>` (this may be unnecessary, but I did receive an error at one point that stated that it couldn't find something at this location).
+* Grab OCaml 4.06 from [here](https://github.com/felix-lang/win64ocaml) and place it anywhere. Then, using an elevated command line prompt, make a symbolic link from `C:\ocamlms64` to wherever you put the OCaml folder - `mklink /d "C:\ocamlms64" <path to your OCaml install here>` (this may be unnecessary, but I did receive an error at one point that stated that it couldn't find something at this location).
 
 **Building Felix:**
 
