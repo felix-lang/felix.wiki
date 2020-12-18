@@ -80,7 +80,7 @@ Here are step-by-step instructions for installing Felix with Visual Studio 2019 
   using std::unordered_set;
   #endif
   ```
-  _This is just a temporary solution. `std::tr1` was deprecated in previous versions of the C++ standard and has officially been removed from the latest version of MSVC._
+  _This is just a temporary solution. The `std::tr1` namespace was deprecated in previous versions of the C++ standard and has officially been removed from MSVC as of sometime in 2020._
 * If Python is not already on your `PATH`, add it via `set PATH=<path\to\python>;%PATH%`.
 * Run the command `buildscript\winsetup`.
 * If your OCaml install was not added to your `PATH`, add it the same way you added Python.
