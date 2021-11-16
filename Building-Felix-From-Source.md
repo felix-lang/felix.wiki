@@ -71,8 +71,6 @@ Here are step-by-step instructions for installing Felix with Visual Studio 2022 
 
 **Running Felix:**
 
-_If using the [latest release](https://github.com/felix-lang/felix/releases/tag/msvc-win64-snapshot-20211115), you simply need to open the Visual Studio x64 Native Tools Command Prompt and run `flxsetup.bat`._
-
 * To run Felix, you need to first open the `x64 Native Tools Command Prompt for VS 2022` or open a command line window and call `vcvars64.bat`.
 * Once opened, the following items need to be in your `PATH`:
   * `<path\to\felix\repo>\build\release\host\bin`
