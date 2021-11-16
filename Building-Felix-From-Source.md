@@ -48,47 +48,32 @@ Cygwin64: Just pretend you're running Linux.
 
 ---
 
-## Windows 10 with Visual Studio 2019
-_Updated 12/18/2020_
+## Windows 10 with Visual Studio 2022
+_Updated 11/16/2021_
 
-Here are step-by-step instructions for installing Felix with Visual Studio 2019 in Windows 10.
+_This has currently only been tested in Visual Studio 2022, hence the name of this section, but it should work in older versions of Visual Studio, as well._
+
+Here are step-by-step instructions for installing Felix with Visual Studio 2022 in Windows 10.
 
 **Requirements:**
 
-* Install Visual Studio 2019. Ideally, Community, but Build Tools should also work.
-* While installing Visual Studio 2019, make sure to install Python. If not, install Python separately.
-* Grab OCaml 4.06 from [here](https://github.com/felix-lang/win64ocaml) and place it anywhere. Then, using an elevated command line prompt, make a symbolic link from `C:\ocamlms64` to wherever you put the OCaml folder - `mklink /d "C:\ocamlms64" <path to your OCaml install here>` (this may be unnecessary, but I did receive an error at one point that stated that it couldn't find something at this location).
+* Install Visual Studio 2022. Ideally, Community, but Build Tools should also work.
+* While installing Visual Studio 2022, if you do not already have Python 3 installed, make sure to choose the Python install option.
+* Grab OCaml 4.11.1 from [here](https://github.com/felix-lang/win64ocaml) and place it anywhere. Then, using an elevated command line prompt, make a symbolic link from `C:\ocamlms64` to wherever you put the OCaml folder - `mklink /d "C:\ocamlms64" <path to your OCaml install here>` (this may be unnecessary, but I did receive an error at one point that stated that it couldn't find something at this location).
 
 **Building Felix:**
 
-* Open the `x64 Native Tools Command Prompt for VS 2019` or open a command line window and call `vcvars64.bat`.
+* Open the `x64 Native Tools Command Prompt for VS 2022` or open a command line window and call `vcvars64.bat`.
 * Clone the Felix GitHub repo and `cd` into it.
-* Open `buildscript\winsetup.bat` and change all references of `c:\ocaml` to `c:\ocamlms64`. _You absolutely have to make sure that the `ocamllib` environment variable is set properly or `fbuild` will test your OCaml compiler and it will fail._
-* Open `src\re2\re2\util\util.h`. Find the following code:
-  ```c
-  #include <unordered_set>
-  #if defined(WIN32) || defined(OS_ANDROID)
-  using std::tr1::unordered_set;
-  #else
-  using std::unordered_set;
-  #endif
-  ```
-  Change it to:
-  ```c
-  #include <unordered_set>
-  #if defined(WIN32) || defined(OS_ANDROID)
-  using std::unordered_set;
-  #endif
-  ```
-  _This is just a temporary solution. The `std::tr1` namespace was deprecated in previous versions of the C++ standard and has officially been removed from MSVC as of sometime in 2020._
 * If Python is not already on your `PATH`, add it via `set PATH=<path\to\python>;%PATH%`.
 * Run the command `buildscript\winsetup`.
-* If your OCaml install was not added to your `PATH`, add it the same way you added Python.
 * Run the command `nmake`. It will likely take quite some time to build, but it should work.
 
 **Running Felix:**
 
-* To run Felix, you need to first open the `x64 Native Tools Command Prompt for VS 2019` or open a command line window and call `vcvars64.bat`.
+_If using the [latest release](https://github.com/felix-lang/felix/releases/tag/msvc-win64-snapshot-20211115), you simply need to open the Visual Studio x64 Native Tools Command Prompt and run `flxsetup.bat`._
+
+* To run Felix, you need to first open the `x64 Native Tools Command Prompt for VS 2022` or open a command line window and call `vcvars64.bat`.
 * Once opened, the following items need to be in your `PATH`:
   * `<path\to\felix\repo>\build\release\host\bin`
   * `<path\to\felix\repo>\build\release\host\lib\rtl`
